@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Run outputs and data (keep them in your data / campaign folders, not in the code)
+runs/
+campaign*/
+analysis*/
+*_chain.fits
+*_chain.fits.gz
+*.npz
+*.log
+data/
+examples/**/runs/
+
+# Local settings
+settings.yaml
+.olivia/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

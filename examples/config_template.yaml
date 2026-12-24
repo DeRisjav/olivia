@@ -1,0 +1,188 @@
+# =====================================================================================================================
+#  olivia — complete configuration template (every option, with its default and what it does)
+#
+#  Workflow:  put this file and the RV file in one folder per star (e.g. ~/runs/HD152079/), set the IDs, then
+#      olivia check config.yaml       # are all data files found and read?
+#      olivia fit config.yaml         # new run folder out/<date_time>_<label>/  (best fit, then sampler)
+#      olivia summary config.yaml     # posterior table and results CSV (one row per companion) of the latest run
+#      olivia plot config.yaml        # figures of the latest run
+#  Gaia DR4 epochs: taken from paths.gaia_epochs_dir/<gaia_dr4_id>.csv; if missing, downloaded there automatically.
+#  Hipparcos IAD and HGCA: taken from the folders/file stored with `olivia settings` (never downloaded).
+#
+#  Only `target` and `data.rv` are required; anything you leave out takes the default shown here.
+#  YAML notes: indentation matters (spaces, no tabs); `null` = none; lists in [ ]; text after # is ignored.
+# =====================================================================================================================
+
+target:
+  name: HD 152079                    # display name; also used in file names (spaces -> _)
+  gaia_dr4_id: 5939949051801737472   # Gaia DR4 source_id (same number as in DR3 for almost all stars)
+  hip_id: 82632                      # Hipparcos number (null if none) -> Hipparcos IAD and HGCA lookup
+  companion_names: null              # optional labels for the results table, innermost first, e.g. [c, b, d]
+
+run_label: null                      # suffix of the run folder name (default e.g. kepler_1p); `olivia fit --label` overrides
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Data folders. Normally stored once for all stars with `olivia settings` (~/.config/olivia/settings.yaml);
+# setting them here overrides the stored values for this star only. Windows paths are converted automatically.
+paths:
+  hip_iad_dir: null                  # e.g. 'C:\Users\RISHAV\Downloads\Hipparcos\IAD'  (layout H<NNN>\H<NNNNNN>.d)
+  gaia_epochs_dir: null              # e.g. 'C:\Users\RISHAV\Downloads\GaiaDR4'  (files <gaia_dr4_id>.csv)
+  hgca: null                         # e.g. /mnt/c/Users/RISHAV/Downloads/HGCA_vEDR3.fits
+  rv_dir: null                       # optional folder in which data.rv is looked up
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Data files of this star. Paths are relative to this config's folder (absolute paths also work).
+# Explicit files here take precedence over the folder lookup above; leave null to use the folders.
+data:
+  rv: HD152079_RV.dat                # RV file: columns  BJD  RV[m/s]  error[m/s]  instrument_index(0,1,2,...)
+  rv_instruments: null               # names in index order, e.g. [MIKE, HARPS-pre, HARPS-post] (plots, tables)
+  rv_sa_corrected: null              # per instrument, e.g. [true, true, false]: false = the model adds the secular
+                                     #   acceleration to that instrument (default: all true = already corrected)
+  gaia_epochs: null                  # explicit DR4 per-transit CSV
+  hip_iad: null                      # explicit Hipparcos-2 IAD file (H082632.d)
+  hgca: null                         # explicit HGCA FITS file
+
+# ---------------------------------------------------------------------------------------------------------------------
+star:
+  mpri: [1.147, 0.05]                # host mass prior [mean, sigma] in Msun; [mean, null] = log-flat prior (orvara)
+  radial_velocity_kms: null          # systemic RV for perspective acceleration; null = HGCA/Gaia value, else 0
+  parallax_prior_mas: null           # optional Gaussian prior [value, sigma] on the parallax (normally not needed)
+  parallax_mas: null                 # [value, sigma], e.g. Gaia DR3: center/width of the parallax prior (see model.parallax_prior)
+
+# ---------------------------------------------------------------------------------------------------------------------
+model:
+  # --- number of companions
+  nplanets: 1                        # an integer, or auto: fit 0, 1, 2, ... and keep a companion only if BIC
+                                     #   improves by > auto_min_dbic (writes out/<run>/<name>_nplanets.txt)
+  max_planets: 4                     # upper limit for auto
+  start_period_window: 2.0           # MAP search keeps each period within [P/2, 2P] of its guess (no upper limit for
+                                     #   periods comparable to the RV baseline; null = no limit; planets[k].P_range_days
+                                     #   overrides); the sampler afterwards is not limited
+  auto_min_dbic: 10.0                # BIC improvement needed to add a companion in auto mode
+  auto_max_fap: 0.01                 # periodogram peaks shorter than half the RV baseline need FAP below this (null = off)
+  auto_period_days: [1.5, null]      # period range searched in auto mode (null = 5 x RV baseline)
+  auto_long_periods: [2.0]           # also try a companion starting at these multiples of the RV baseline ([] = off)
+  auto_workers: auto                 # candidates fitted in parallel: auto = CPU cores - 1, or a number (1 = serial)
+  auto_long_period_max_days: null    # skip long-period candidates above this period (null = no limit)
+  auto_jackknife: true               # the BIC gain must survive removing the night that contributes most to it
+
+  # --- interactions
+  interactions: keplerian            # keplerian (sum of Keplerians, as orvara) | nbody (mutual interactions, REBOUND)
+
+  # --- inclinations
+  inclination_range_deg: [0, 180]    # allowed inclinations of the astrometric companions:
+                                     #   [0, 180] both hemispheres (default; both are scanned and compared, see
+                                     #   <name>_hemispheres.txt), [0, 90] only i < 90, [90, 180] only i > 90.
+                                     #   Per-companion override: planets[k].inc_range_deg
+  astro_auto_threshold: 0.25         # astrometry: auto -> a companion gets an astrometric orbit if its minimum
+                                     #   signature alpha_min > threshold x median along-scan error of the best data set
+
+  # --- RVs
+  rv_jitter: per_instrument          # shared (one jitter for all instruments, orvara) | per_instrument
+  rv_trend: none                     # none | linear | quadratic  (long-term drift, e.g. an outer companion)
+  rv_trend_ref_jd: null              # reference epoch of the trend (default: median RV epoch)
+
+  # --- astrometric model
+  reference_epoch_jyear: 2017.5      # epoch of the 5 global astrometric parameters (DR4: 2017.5)
+  light_time: true                   # light-time (Roemer) effect in the rigorous propagation
+  parallax_prior: gaussian           # with star.parallax_mas: 'gaussian' prior on the fitted parallax, or 'flat'
+  orbit_parallax: fixed              # with star.parallax_mas: orbit projected with that fixed value, or 'fitted'
+  lambda_ref_jd: null                # epoch of the sampled mean longitude (default: median RV epoch)
+  gaia:
+    use: true                        # false = do not use the DR4 epoch astrometry
+    err_scale: 1.0                   # multiply the DR4 per-transit errors by this
+    jitter_mas: 0.0                  # fixed extra error added in quadrature [mas]
+    fit_jitter: false                # true = fit an extra DR4 jitter term
+  hip:
+    use: true                        # false = do not use Hipparcos (e.g. DR4 + RV only runs)
+    error_inflation: true            # Hipparcos-2 error inflation from the goodness of fit (Michalik et al. 2014)
+    err_scale: 1.0
+    jitter_mas: 0.0
+    fit_jitter: false
+    frame_rotation:                  # Hipparcos -> Gaia frame rotation (from ExTRA / Exostriker)
+      eps0_mas: [-0.401, -1.138, 0.335]
+      omega_mas_yr: [-0.072, 0.215, 0.077]
+      epoch_jyear: 1991.25
+  hgca:
+    mode: check                      # off | check (model vs HGCA reported as chi2_hgca, not fitted; default,
+                                     #   because the HGCA re-uses the Hipparcos and Gaia data) | likelihood (fitted)
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Used only with model.interactions: nbody
+nbody:
+  integrator: whfast                 # whfast (fast) | ias15 (adaptive, most accurate)
+  dt_frac: 0.005                     # WHFast step as a fraction of the innermost period
+  epsilon: 1.0e-9                    # IAS15 accuracy
+  geometry: auto                     # auto: detectable companions get their own orientation, the others are
+                                     #   coplanar with them | coplanar: one shared orientation | free: all own
+  unbound_check: true                # reject parameters in which a companion is ejected during the data span
+  resonance: null                    # [p+q, p] to analyze, e.g. [2, 1]; null = nearest low-order ratio
+  dynamics_draws: 200                # posterior draws for `olivia dynamics`
+  dynamics_orbits: 2000              # resonant-angle integration length (outer orbits)
+  megno_orbits: 100000               # MEGNO stability integration length (inner orbits)
+
+# ---------------------------------------------------------------------------------------------------------------------
+priors:
+  msec_msun: [1.0e-6, 1.0]           # companion mass range [Msun] (log-flat, as orvara)
+  sau_au: [1.0e-3, 1.0e+4]            # semi-major axis range [AU]
+  ecc_max: 0.99                      # maximum eccentricity (per-companion override: planets[k].e_max)
+  period_days_bounds: [0.1, 1.0e+7]   # allowed periods (per-companion override: planets[k].P_range_days)
+  K_ms_bounds: [1.0e-3, 1.0e+5]       # allowed RV semi-amplitudes
+  period_days: null                  # optional Gaussian period priors per companion, e.g. [[2919, 40]] or
+                                     #   [null, [12000, 3000]] (null = none for that companion)
+  inclination: sin                   # sin (isotropic, orvara) | uniform
+  mass_prior: orvara                 # orvara (log-flat in mass and semi-major axis) | none (log-flat in P and K)
+  rv_jitter_ms: [1.0e-3, 1.0e+3]      # RV jitter range (log-flat)
+  ast_jitter_mas: [1.0e-4, 10.0]     # astrometric jitter range (only with fit_jitter)
+  rv_trend: [-1.0e+3, 1.0e+3]          # linear trend range [m/s/yr]
+  rv_curv: [-1.0e+2, 1.0e+2]           # quadratic term range [m/s/yr^2]
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Starting guesses, one entry per companion (any order; they are sorted by period). Only P_days and K_ms are
+# required. Not needed with nplanets: auto. The fit searches around these, so rough values are fine.
+planets:
+  - P_days: 2919                     # period [d]
+    K_ms: 40                         # RV semi-amplitude [m/s]
+    e: 0.53                          # eccentricity
+    omega_deg: 330                   # argument of periastron of the star [deg] (optional, default 90)
+    # Tp_jd: 2453180                 # time of periastron (optional; or M0_deg = mean anomaly at JD 2455197.5)
+    # P_range_days: [2000, 4000]     # restrict the period of this companion
+    # e_max: 0.9                     # restrict the eccentricity of this companion
+    # astrometry: auto               # auto | true | false  (false = RV-only companion: m sin i, no orbit on sky)
+    # inc_deg: 30                    # starting inclination (normally found by the scan)
+    # asc_deg: 120                   # starting ascending node
+    # inc_range_deg: [0, 90]         # allowed inclinations of this companion (overrides model.inclination_range_deg)
+  # - P_days: 12000                  # a second companion: copy the block
+  #   K_ms: 10
+  #   e: 0.1
+
+start_file: null                     # an orvara-format start file instead of `planets` (optional)
+
+# ---------------------------------------------------------------------------------------------------------------------
+sampler:
+  kind: emcee                        # emcee | ptemcee (parallel tempering) | dynesty (nested sampling, gives evidence)
+  nwalkers: 64                       # walkers (per temperature for ptemcee)
+  nsteps: 20000                      # steps per walker (emcee, ptemcee)
+  thin: 20                           # keep every n-th step
+  burn_frac: 0.5                     # fraction of each chain discarded as burn-in
+  nthreads: 1                        # parallel processes (set to your number of CPU cores)
+  seed: 1                            # random seed (change it to check reproducibility)
+  ntemps: 5                          # ptemcee: number of temperatures
+  tmax: null                         # ptemcee: hottest temperature (null = ptemcee's default ladder)
+  dynesty_nlive: 1000                # dynesty: live points
+  dynesty_dlogz: 0.1                 # dynesty: stopping criterion
+  dynesty_sample: rslice             # dynesty: sampling method
+  dynesty_dynamic: false             # dynesty: dynamic nested sampling
+
+# ---------------------------------------------------------------------------------------------------------------------
+plot:
+  corner_bins: 40                    # bins of the corner-plot histograms (drawn raw)
+  corner_contour_smooth: 1.5         # smoothing of the corner contours only, in bins (0 = raw contours)
+  sky_draws: true                    # posterior draws + mass color bar on the sky-orbit figure
+  sky_orbit_label: MAP Orbit         # legend label of the best orbit on the sky-orbit figure
+  sky_barycenter_in_legend: true     # show the barycenter marker in the legend of the sky-orbit figure
+  sky_cmap: magma                    # color map of the sky-orbit draws (by mass); also sets the corner-plot colors
+  sky_cmap_range: [0.15, 0.9]        # part of the color map used (drops magma's near-black start and near-white end)
+  sky_gaia_color: teal               # color of the Gaia DR4 epochs on the sky-orbit figure
+
+output_dir: out                      # where the run folders are created (relative to this config)

@@ -1,0 +1,34 @@
+import numpy as np
+
+MAS2RAD = np.pi / (180.0 * 3600.0 * 1000.0)
+RAD2MAS = 1.0 / MAS2RAD
+DEG2RAD = np.pi / 180.0
+
+AU_M = 1.495978707e11
+AU_KM = AU_M / 1e3
+DAY_S = 86400.0
+JULIAN_YEAR_D = 365.25
+JULIAN_YEAR_S = JULIAN_YEAR_D * DAY_S
+TAU_A_S = 499.004783836156
+TAU_A_YR = TAU_A_S / JULIAN_YEAR_S
+PC_AU = 648000.0 / np.pi
+A_V = 4.740470463533348
+
+AU_PER_DAY_MS = AU_M / DAY_S
+
+MSUN_MJUP = 1047.5655
+
+JD_J2000 = 2451545.0
+JD_ORVARA_REF = 2455197.5
+JD_HIP = 2448349.0625
+JD_DR4 = 2457936.875
+JD_DR3_START = 2456863.9375
+JD_DR3_END = 2457901.86389
+
+
+def jyear_to_jd(jyear):
+    return JD_J2000 + (np.asarray(jyear, float) - 2000.0) * JULIAN_YEAR_D
+
+
+def jd_to_jyear(jd):
+    return 2000.0 + (np.asarray(jd, float) - JD_J2000) / JULIAN_YEAR_D

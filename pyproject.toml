@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "olivia"
+dynamic = ["version"]
+description = "OLIVIA: Orbital Likelihood Inference with Velocities and Intermediate Astrometry (RV + Hipparcos IAD + Gaia DR4 epoch astrometry + HGCA)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rishav De" }]
+keywords = ["astronomy", "exoplanets", "astrometry", "radial velocity", "Gaia", "Hipparcos", "orbit fitting", "MCMC"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "numpy>=1.22",
+    "scipy",
+    "astropy",
+    "matplotlib",
+    "emcee>=3",
+    "pyyaml",
+    "corner",
+]
+
+[project.optional-dependencies]
+fetch   = ["astroquery>=0.4.7"]          # online Gaia DR4 epoch download
+nbody   = ["rebound>=4"]                 # planet-planet interactions
+ptemcee = ["ptemcee"]                    # parallel-tempering sampler
+dynesty = ["dynesty"]                    # nested sampling
+test    = ["pytest>=7"]
+all     = ["astroquery>=0.4.7", "rebound>=4", "ptemcee", "dynesty", "pytest>=7"]
+
+[project.scripts]
+olivia = "olivia.cli:main"
+
+[project.urls]
+Documentation = "https://github.com/DeRisjav/olivia/tree/main/docs"
+Source        = "https://github.com/DeRisjav/olivia"
+Issues        = "https://github.com/DeRisjav/olivia/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "olivia.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

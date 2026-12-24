@@ -1,0 +1,86 @@
+target: {name: HD 125612, gaia_dr4_id: 6296703260330865536, hip_id: 70123}
+paths: {hip_iad_dir: null, gaia_epochs_dir: null, hgca: null, rv_dir: null}
+data: {gaia_epochs: null, hip_iad: null, rv: HD125612_RV.dat, hgca: null, rv_instruments: null, rv_sa_corrected: null}
+star:
+  mpri: [1.19, 0.07]
+  radial_velocity_kms: null
+  parallax_mas: null
+  parallax_prior_mas: null
+model:
+  nplanets: 3
+  start_period_window: 2.0
+  max_planets: 3
+  auto_min_dbic: 10.0
+  auto_max_fap: 0.01
+  auto_period_days: [1.5, null]
+  auto_long_periods: [2.0]
+  auto_workers: auto
+  auto_long_period_max_days: null
+  auto_jackknife: true
+  reference_epoch_jyear: 2017.5
+  light_time: true
+  rv_jitter: per_instrument
+  rv_trend: none
+  rv_trend_ref_jd: null
+  gaia: {use: true, err_scale: 1.0, jitter_mas: 0.0, fit_jitter: false}
+  hip:
+    use: true
+    error_inflation: true
+    err_scale: 1.0
+    jitter_mas: 0.0
+    fit_jitter: false
+    frame_rotation:
+      eps0_mas: [-0.401, -1.138, 0.335]
+      omega_mas_yr: [-0.072, 0.215, 0.077]
+      epoch_jyear: 1991.25
+  hgca: {mode: check}
+  interactions: keplerian
+  parallax_prior: gaussian
+  orbit_parallax: fixed
+  inclination_range_deg: [0, 180]
+  astro_auto_threshold: 0.25
+  lambda_ref_jd: null
+nbody: {integrator: whfast, dt_frac: 0.005, epsilon: 1.0e-09, geometry: auto, unbound_check: true, resonance: null, dynamics_draws: 200,
+  dynamics_orbits: 2000, megno_orbits: 100000}
+priors:
+  msec_msun: [1.0e-06, 1.0]
+  sau_au: [0.001, 10000.0]
+  ecc_max: 0.99
+  rv_jitter_ms: [0.001, 1000.0]
+  ast_jitter_mas: [0.0001, 10.0]
+  rv_trend: [-1000.0, 1000.0]
+  rv_curv: [-100.0, 100.0]
+  period_days: null
+  inclination: sin
+  mass_prior: orvara
+  period_days_bounds: [0.1, 10000000.0]
+  K_ms_bounds: [0.001, 100000.0]
+planets:
+- {P_days: 4.15499, K_ms: 6.841, e: 0.1252, omega_deg: 128.0, M0_deg: 2.099, astrometry: false}
+- {P_days: 556.23, K_ms: 78.85, e: 0.4393, omega_deg: 44.18, M0_deg: 195.6, astrometry: true, inc_deg: 59.23, asc_deg: 55.11}
+- {P_days: 2821.75, K_ms: 99.08, e: 0.1102, omega_deg: 307.1, M0_deg: 93.5, astrometry: true, inc_deg: 80.98, asc_deg: 69.36}
+start_file: null
+sampler:
+  kind: emcee
+  nwalkers: 100
+  nsteps: 50000
+  thin: 20
+  burn_frac: 0.5
+  ntemps: 5
+  tmax: null
+  nthreads: 1
+  seed: 1
+  dynesty_nlive: 1000
+  dynesty_dlogz: 0.1
+  dynesty_sample: rslice
+  dynesty_dynamic: false
+plot:
+  sky_draws: true
+  sky_orbit_label: MAP Orbit
+  sky_barycenter_in_legend: true
+  sky_cmap: magma
+  sky_gaia_color: teal
+  sky_cmap_range: [0.15, 0.9]
+  corner_bins: 40
+  corner_contour_smooth: 1.5
+output_dir: out
